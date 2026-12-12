@@ -26,18 +26,22 @@
       box-shadow: 0 0 24px rgba(0, 0, 0, 0.03);
       padding-bottom: 88px;
     }
-    /* 파스텔 카드 스타일 */
+    /* 구분별 파스텔 카드 스타일 */
     .card-checking { background-color: #EBF3FE; color: #1B4B91; }
+    .card-deposit  { background-color: #E0F2FE; color: #075985; }
+    .card-saving   { background-color: #E8F5E9; color: #1E5E2F; }
     .card-stock    { background-color: #FDF0E8; color: #8A4319; }
     .card-parking  { background-color: #FEF7DC; color: #7C5C08; }
-    .card-saving   { background-color: #E8F5E9; color: #1E5E2F; }
+    .card-cma      { background-color: #FEF9C3; color: #854D0E; }
+    .card-isa      { background-color: #F3E8FF; color: #6B21A8; }
+    .card-irp      { background-color: #FCE7F3; color: #9D174D; }
+    .card-pension  { background-color: #E0E7FF; color: #3730A3; }
 
-    /* 엑셀 테이블 인풋 */
     .excel-input {
       width: 100%;
       background: transparent;
       border: 1px solid transparent;
-      padding: 6px 8px;
+      padding: 6px 6px;
       border-radius: 6px;
       transition: all 0.15s;
     }
@@ -51,16 +55,20 @@
       border-color: #3182F6;
       box-shadow: 0 0 0 2px rgba(49, 130, 246, 0.15);
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
   <div class="app-container">
     <!-- 상단 헤더 -->
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm px-4 sm:px-6 pt-4 pb-3 border-b border-gray-100">
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm px-4 sm:px-6 pt-4 pb-2.5 border-b border-gray-100">
       <div class="flex items-center justify-between gap-2">
-        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-900 cursor-pointer shrink-0" onclick="switchTab('home')">차곡차곡</h1>
+        <div class="flex items-center gap-2 shrink-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-900 cursor-pointer" onclick="switchTab('home')">차곡차곡</h1>
+          <button onclick="openSheetModal()" id="sheetStatusBtn" title="구글 시트 연동 설정"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition">
+            시트 미연동
+          </button>
+        </div>
 
         <!-- 연월 선택 및 새 달 추가 컨트롤 -->
         <div class="flex items-center gap-1">
@@ -133,8 +141,40 @@
     </div>
   </div>
 
+  <!-- 구글 시트 연동 설정 모달 -->
+  <div id="sheetModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 px-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-gray-900 mb-1">구글 시트 동기화 설정</h3>
+      <p class="text-xs text-gray-500 mb-4">Apps Script 웹 앱 URL(/exec)을 입력하면 폰과 PC에서 같은 기록을 쓸 수 있어요.</p>
+
+      <label class="block text-xs font-semibold text-gray-600 mb-1">Apps Script 웹 앱 URL</label>
+      <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs mb-4 focus:outline-none focus:border-blue-500" />
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="pullFromSheet()" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">시트에서 불러오기</button>
+        <button onclick="pushToSheet()" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition">지금 시트에 저장</button>
+        <button onclick="saveSheetUrl()" class="ml-auto px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">URL 저장</button>
+        <button onclick="closeSheetModal()" class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'chagok_diary_timeline_dec_v3';
+    const SHEET_URL_KEY = 'chagok_google_sheet_webapp_url';
+
+    const ACCOUNT_CATEGORIES = [
+      { key: '입출금통장', cardClass: 'card-checking', chartColor: '#93C5FD' },
+      { key: '예금',       cardClass: 'card-deposit',  chartColor: '#7DD3FC' },
+      { key: '적금',       cardClass: 'card-saving',   chartColor: '#86EFAC' },
+      { key: '증권',       cardClass: 'card-stock',    chartColor: '#FDBA74' },
+      { key: '파킹',       cardClass: 'card-parking',  chartColor: '#FDE047' },
+      { key: 'cma',        cardClass: 'card-cma',      chartColor: '#FACC15' },
+      { key: 'isa',        cardClass: 'card-isa',      chartColor: '#D8B4FE' },
+      { key: 'irp',        cardClass: 'card-irp',      chartColor: '#F9A8D4' },
+      { key: '연금저축',   cardClass: 'card-pension',  chartColor: '#A5B4FC' }
+    ];
 
     const defaultState = {
       currentMonth: '2026-12',
@@ -152,28 +192,143 @@
             { id: 5, name: '비상금 파킹', amount: 230000, done: false }
           ],
           accounts: [
-            { id: 101, category: '입출금 통장', name: '기업 · 월급통장', balance: 1000000, memo: '급여 잔여' },
-            { id: 102, category: '입출금 통장', name: '우리 · 고정지출', balance: 90478, memo: '자동이체 대기' },
-            { id: 103, category: '입출금 통장', name: '농협 · 생활비', balance: 46857, memo: '' },
-            { id: 104, category: '입출금 통장', name: '토스 · 비상금', balance: 0, memo: '' },
-            { id: 105, category: '증권 계좌', name: '토스주식 · 미장', balance: 4978666, memo: '' },
-            { id: 106, category: '증권 계좌', name: '삼성증권 · 국장', balance: 245943, memo: '' },
-            { id: 107, category: '파킹통장', name: 'CMA', balance: 5076289, memo: '연 3.1%' },
-            { id: 108, category: '파킹통장', name: '사이다', balance: 2000000, memo: '' },
+            { id: 101, category: '입출금통장', name: '기업 · 월급통장', balance: 1000000, memo: '급여 잔여' },
+            { id: 102, category: '입출금통장', name: '우리 · 고정지출', balance: 90478, memo: '자동이체 대기' },
+            { id: 103, category: '입출금통장', name: '농협 · 생활비', balance: 46857, memo: '' },
+            { id: 104, category: '입출금통장', name: '토스 · 비상금', balance: 0, memo: '' },
+            { id: 105, category: '증권', name: '토스주식 · 미장', balance: 4978666, memo: 'S&P500 위주' },
+            { id: 106, category: '증권', name: '삼성증권 · 국장', balance: 245943, memo: '' },
+            { id: 107, category: 'cma', name: 'CMA', balance: 5076289, memo: '연 3.1%' },
+            { id: 108, category: '파킹', name: '사이다', balance: 2000000, memo: '파킹' },
             { id: 109, category: '적금', name: '청년도약', balance: 14700000, memo: '월 70만 납입중' }
           ]
         }
       },
       maturedList: [
-        { id: 1, title: '카카오뱅크 26주 적금', maturedDate: '2025-04', principal: 1000000, interest: 38500, note: '첫 적금' },
+        { id: 1, title: 'KB 특★한 적금', maturedDate: '2025-11', principal: 3600000, interest: 142000, note: '첫 사회초년생 1년 만기 달성!' },
+        { id: 2, title: '카카오뱅크 26주 적금', maturedDate: '2026-04', principal: 1350000, interest: 38500, note: '여행 자금으로 일부 활용 후 파킹통장 이동' },
+        { id: 3, title: '신한 쏠편한 정기적금', maturedDate: '2026-09', principal: 6000000, interest: 215000, note: '만기 원리금 CMA 계좌로 예치 완료' }
       ]
     };
 
     let state = loadState();
     let activeTab = 'home';
     let focusIncomeId = null;
+    let openMemoIds = new Set(); // 펼쳐진 메모 계좌 ID 목록
     let assetChartInstance = null;
     let categoryChartInstance = null;
+    let syncTimer = null;
+
+    function getSheetUrl() {
+      return (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+    }
+
+    function updateSheetBadge(text, mode = 'off') {
+      const btn = document.getElementById('sheetStatusBtn');
+      if (!btn) return;
+      btn.textContent = text;
+      btn.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full border transition ';
+      if (mode === 'ok') btn.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      else if (mode === 'sync') btn.className += 'bg-amber-50 text-amber-700 border-amber-200';
+      else btn.className += 'bg-gray-50 text-gray-500 border-gray-200';
+    }
+
+    function openSheetModal() {
+      document.getElementById('sheetUrlInput').value = getSheetUrl();
+      document.getElementById('sheetModal').classList.remove('hidden');
+      document.getElementById('sheetModal').classList.add('flex');
+    }
+
+    function closeSheetModal() {
+      document.getElementById('sheetModal').classList.add('hidden');
+      document.getElementById('sheetModal').classList.remove('flex');
+    }
+
+    async function saveSheetUrl() {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      localStorage.setItem(SHEET_URL_KEY, url);
+      closeSheetModal();
+      if (url) {
+        await pullFromSheet(true);
+      } else {
+        updateSheetBadge('시트 미연동', 'off');
+      }
+    }
+
+    async function pullFromSheet(silent = false) {
+      const url = getSheetUrl();
+      if (!url) {
+        if (!silent) alert('먼저 Apps Script 웹 앱 URL을 입력해 주세요.');
+        return;
+      }
+      updateSheetBadge('불러오는 중...', 'sync');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.ok && data.state && data.state.months) {
+          state = normalizeState(data.state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+          updateSheetBadge('시트 연결됨', 'ok');
+          if (!silent) alert('구글 시트에서 최신 기록을 불러왔습니다.');
+        } else {
+          updateSheetBadge('시트 대기중', 'ok');
+          if (!silent) alert('시트에 아직 저장된 데이터가 없습니다. 현재 데이터를 저장해 보세요.');
+        }
+      } catch (e) {
+        updateSheetBadge('연동 오류', 'off');
+        if (!silent) alert('구글 시트 불러오기에 실패했습니다. 웹 앱 권한(모든 사용자)을 확인해 주세요.');
+      }
+    }
+
+    async function pushToSheet(silent = false) {
+      const url = getSheetUrl();
+      if (!url) return;
+      updateSheetBadge('저장 중...', 'sync');
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ state })
+        });
+        updateSheetBadge('시트 연결됨', 'ok');
+        if (!silent) alert('구글 시트에 저장 요청을 보냈습니다.');
+      } catch (e) {
+        updateSheetBadge('연동 오류', 'off');
+        if (!silent) alert('구글 시트 저장에 실패했습니다.');
+      }
+    }
+
+    function scheduleSheetSync() {
+      if (!getSheetUrl()) return;
+      updateSheetBadge('동기화 예정', 'sync');
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        pushToSheet(true);
+      }, 800);
+    }
+
+    function normalizeState(parsed) {
+      const validKeys = new Set(ACCOUNT_CATEGORIES.map(c => c.key));
+      Object.keys(parsed.months).forEach(ym => {
+        const m = parsed.months[ym];
+        if (!Array.isArray(m.incomes)) {
+          m.incomes = [{ id: Date.now() + Math.random(), name: '월급', amount: Number(m.income) || 0 }];
+        }
+        if (Array.isArray(m.accounts)) {
+          m.accounts.forEach(acc => {
+            if (!validKeys.has(acc.category)) {
+              if (acc.category === '입출금 통장') acc.category = '입출금통장';
+              else if (acc.category === '증권 계좌') acc.category = '증권';
+              else if (acc.category === '파킹통장') acc.category = '파킹';
+              else acc.category = '입출금통장';
+            }
+          });
+        }
+      });
+      return parsed;
+    }
 
     function loadState() {
       try {
@@ -181,13 +336,7 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.months && Object.keys(parsed.months).length > 0) {
-            Object.keys(parsed.months).forEach(ym => {
-              const m = parsed.months[ym];
-              if (!Array.isArray(m.incomes)) {
-                m.incomes = [{ id: Date.now() + Math.random(), name: '월급', amount: Number(m.income) || 0 }];
-              }
-            });
-            return parsed;
+            return normalizeState(parsed);
           }
         }
       } catch (e) {}
@@ -196,6 +345,7 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      scheduleSheetSync();
     }
 
     function formatWon(num) {
@@ -331,14 +481,10 @@
         };
       } else {
         state.months[newYm] = {
-          incomes: [
-            { id: Date.now(), name: '월급', amount: 0 }
-          ],
+          incomes: [{ id: Date.now(), name: '월급', amount: 0 }],
           customDiff: null,
           allocations: [],
-          accounts: [
-            { id: Date.now() + 1, category: '입출금 통장', name: '월급통장', balance: 0, memo: '' }
-          ]
+          accounts: [{ id: Date.now() + 1, category: '입출금통장', name: '월급통장', balance: 0, memo: '' }]
         };
       }
 
@@ -375,7 +521,6 @@
       render();
     }
 
-    // 1. 홈 화면 렌더링
     function renderHome() {
       const ym = state.currentMonth;
       const mData = state.months[ym];
@@ -387,15 +532,8 @@
       const diffSign = diff >= 0 ? '+' : '';
       const diffColor = diff >= 0 ? 'text-[#188038]' : 'text-red-500';
 
-      const categories = [
-        { key: '입출금 통장', cardClass: 'card-checking' },
-        { key: '증권 계좌', cardClass: 'card-stock' },
-        { key: '파킹통장', cardClass: 'card-parking' },
-        { key: '적금', cardClass: 'card-saving' }
-      ];
-
       let categoryHtml = '';
-      categories.forEach(cat => {
+      ACCOUNT_CATEGORIES.forEach(cat => {
         const items = mData.accounts.filter(a => a.category === cat.key);
         if (items.length === 0) return;
         const gridCols = items.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
@@ -416,7 +554,6 @@
 
       return `
         <div>
-          <!-- 나의 총자산 -->
           <div class="mb-5">
             <div class="text-xs text-gray-500 font-medium mb-1">나의 총자산 (${formatMonthLabel(ym)})</div>
             <div class="text-[28px] font-extrabold tracking-tight text-gray-900 leading-tight">
@@ -431,7 +568,6 @@
             </div>
           </div>
 
-          <!-- 월급 남은 돈 / 만기 적금 2열 카드 -->
           <div class="grid grid-cols-2 gap-3 mb-2">
             <div onclick="switchTab('salary')" class="border border-gray-200/90 rounded-2xl p-4 cursor-pointer hover:bg-gray-50 transition">
               <div class="text-blue-500 mb-2">
@@ -450,10 +586,8 @@
             </div>
           </div>
 
-          <!-- 계좌 카테고리별 카드 -->
           ${categoryHtml}
 
-          <!-- 현재 달 관리 버튼 -->
           <div class="mt-8 pt-4 border-t border-gray-100 flex justify-between items-center text-xs text-gray-400">
             <span>기록된 달: 총 ${getSortedMonths().length}개월</span>
             <button onclick="deleteCurrentMonth()" class="hover:text-red-500 transition">이 달 기록 삭제</button>
@@ -477,7 +611,6 @@
       render();
     }
 
-    // 2. 월급 분배 화면 (모바일 여백 및 줄바꿈 최적화)
     function renderSalary() {
       const ym = state.currentMonth;
       const mData = state.months[ym];
@@ -493,7 +626,6 @@
             <span class="text-xs text-gray-400 shrink-0">자동 저장됨</span>
           </div>
 
-          <!-- 3단 요약 카드 (줄바꿈 방지 및 반응형 크기) -->
           <div class="grid grid-cols-3 gap-2 mb-5">
             <div class="bg-blue-50/90 rounded-2xl p-2.5 sm:p-3.5 min-w-0">
               <div class="text-[11px] font-semibold text-blue-700 mb-0.5 truncate">이번 달 총 수입</div>
@@ -509,7 +641,6 @@
             </div>
           </div>
 
-          <!-- 수입 내역 섹션 -->
           <div class="mb-6">
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-gray-800">수입 내역 (${incomes.length}건)</h3>
@@ -532,15 +663,9 @@
                   <button onclick="deleteIncomeItem(${inc.id})" class="text-gray-300 hover:text-red-500 px-0.5 text-sm shrink-0">✕</button>
                 </div>
               `).join('')}
-              ${incomes.length === 0 ? `
-                <div onclick="addIncomeItem()" class="border border-dashed border-gray-200 rounded-xl py-4 text-center text-xs text-gray-400 cursor-pointer hover:bg-gray-50">
-                  + 수입 추가 버튼을 눌러 항목 이름과 금액을 직접 입력해 보세요
-                </div>
-              ` : ''}
             </div>
           </div>
 
-          <!-- 분배 목록 섹션 -->
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-gray-800">분배 목록 (${mData.allocations.length}건)</h3>
@@ -570,11 +695,7 @@
       const mData = state.months[state.currentMonth];
       if (!Array.isArray(mData.incomes)) mData.incomes = [];
       const newId = Date.now();
-      mData.incomes.push({
-        id: newId,
-        name: '',
-        amount: 0
-      });
+      mData.incomes.push({ id: newId, name: '', amount: 0 });
       focusIncomeId = newId;
       saveState();
       render();
@@ -597,10 +718,7 @@
 
     function addAllocation() {
       state.months[state.currentMonth].allocations.push({
-        id: Date.now(),
-        name: '새 저축/지출 항목',
-        amount: 100000,
-        done: false
+        id: Date.now(), name: '새 저축/지출 항목', amount: 100000, done: false
       });
       saveState();
       render();
@@ -628,65 +746,98 @@
       render();
     }
 
-    // 3. 계좌별 잔액 (엑셀 표 수정 형태)
+    // 3. 계좌별 잔액 (구분 9종 + 메모 접기/펼치기)
+    function toggleMemo(id) {
+      if (openMemoIds.has(id)) {
+        openMemoIds.delete(id);
+      } else {
+        openMemoIds.add(id);
+      }
+      render();
+    }
+
     function renderAccounts() {
       const ym = state.currentMonth;
       const mData = state.months[ym];
       const total = getMonthTotal(ym);
-      const cats = ['입출금 통장', '증권', '파킹통장', '적금', '예금', 'CMA', 'ISA', 'IRP'];
 
       return `
         <div>
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-3 gap-2">
             <div>
-              <h2 class="text-lg font-bold text-gray-900">${formatMonthLabel(ym)} 계좌별 잔액</h2>
-              <p class="text-xs text-gray-500">셀을 클릭하면 엑셀처럼 바로 수정됩니다.</p>
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">${formatMonthLabel(ym)} 계좌별 잔액</h2>
+              <p class="text-xs text-gray-500">셀을 탭해 바로 수정하고, 메모 버튼으로 펼칠 수 있어요.</p>
             </div>
-            <div class="flex gap-1.5">
-              <button onclick="exportAccountsCSV()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-lg transition">CSV 저장</button>
-              <button onclick="addAccountRow()" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg transition">+ 행 추가</button>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="exportAccountsCSV()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-2.5 py-1.5 rounded-lg transition">CSV</button>
+              <button onclick="addAccountRow()" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold px-2.5 py-1.5 rounded-lg transition">+ 행 추가</button>
             </div>
           </div>
 
-          <div class="overflow-x-auto border border-gray-200 rounded-2xl">
-            <table class="w-full text-left border-collapse text-xs">
+          <div class="border border-gray-200 rounded-2xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs table-fixed">
               <thead>
                 <tr class="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
-                  <th class="py-2.5 px-2.5 w-28">구분</th>
-                  <th class="py-2.5 px-2.5">계좌명</th>
-                  <th class="py-2.5 px-2.5 text-right w-32">잔액 (원)</th>
-                  <th class="py-2.5 px-2.5 w-28">메모</th>
-                  <th class="py-2.5 px-2 w-8 text-center"></th>
+                  <th class="py-2.5 px-2 w-[25%]">구분</th>
+                  <th class="py-2.5 px-2 w-[31%]">계좌명</th>
+                  <th class="py-2.5 px-2 text-right w-[26%]">잔액 (원)</th>
+                  <th class="py-2.5 px-1 text-center w-[18%]">메모·삭제</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
-                ${mData.accounts.map(acc => `
-                  <tr class="hover:bg-blue-50/30">
-                    <td class="p-1">
-                      <select onchange="updateAccount(${acc.id}, 'category', this.value)" class="excel-input font-medium text-gray-700">
-                        ${cats.map(c => `<option value="${c}" ${acc.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-                      </select>
-                    </td>
-                    <td class="p-1">
-                      <input type="text" value="${acc.name}" onchange="updateAccount(${acc.id}, 'name', this.value)" class="excel-input font-semibold text-gray-900" />
-                    </td>
-                    <td class="p-1">
-                      <input type="number" value="${acc.balance}" onchange="updateAccount(${acc.id}, 'balance', this.value)" class="excel-input text-right font-bold text-blue-700" />
-                    </td>
-                    <td class="p-1">
-                      <input type="text" value="${acc.memo || ''}" placeholder="메모" onchange="updateAccount(${acc.id}, 'memo', this.value)" class="excel-input text-gray-500" />
-                    </td>
-                    <td class="p-1 text-center">
-                      <button onclick="deleteAccount(${acc.id})" class="text-gray-300 hover:text-red-500 font-bold">✕</button>
-                    </td>
-                  </tr>
-                `).join('')}
+                ${mData.accounts.map(acc => {
+                  const isOpen = openMemoIds.has(acc.id);
+                  const hasMemo = Boolean(acc.memo && acc.memo.trim());
+                  return `
+                    <tr class="hover:bg-blue-50/30 align-middle">
+                      <td class="p-1">
+                        <select onchange="updateAccount(${acc.id}, 'category', this.value)" class="excel-input font-medium text-gray-700 text-xs">
+                          ${ACCOUNT_CATEGORIES.map(c => `<option value="${c.key}" ${acc.category === c.key ? 'selected' : ''}>${c.key}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="p-1">
+                        <input type="text" value="${acc.name}" onchange="updateAccount(${acc.id}, 'name', this.value)"
+                          class="excel-input font-semibold text-gray-900 text-xs" />
+                      </td>
+                      <td class="p-1">
+                        <input type="number" value="${acc.balance}" onchange="updateAccount(${acc.id}, 'balance', this.value)"
+                          class="excel-input text-right font-bold text-blue-700 text-xs" />
+                      </td>
+                      <td class="p-1 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                          <button onclick="toggleMemo(${acc.id})" title="${hasMemo ? acc.memo : '메모 열기/닫기'}"
+                            class="px-1.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                              isOpen
+                                ? 'bg-blue-100 text-blue-700'
+                                : hasMemo
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-gray-100 text-gray-400 hover:text-gray-600'
+                            }">
+                            ${isOpen ? '닫기' : hasMemo ? '메모●' : '메모'}
+                          </button>
+                          <button onclick="deleteAccount(${acc.id})" title="계좌 삭제" class="text-gray-300 hover:text-red-500 font-bold px-0.5">✕</button>
+                        </div>
+                      </td>
+                    </tr>
+                    ${isOpen ? `
+                      <tr class="bg-blue-50/40">
+                        <td colspan="4" class="px-3 py-2">
+                          <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-semibold text-blue-700 shrink-0">메모</span>
+                            <input type="text" value="${acc.memo || ''}" placeholder="이 계좌에 대한 메모를 입력하세요 (예: 연 3.1%, 자동이체일 등)"
+                              onchange="updateAccount(${acc.id}, 'memo', this.value)"
+                              class="flex-1 bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-blue-500" />
+                          </div>
+                        </td>
+                      </tr>
+                    ` : ''}
+                  `;
+                }).join('')}
               </tbody>
               <tfoot>
                 <tr class="bg-gray-50 border-t border-gray-200 font-bold text-gray-900">
                   <td colspan="2" class="py-3 px-3">합계 (${mData.accounts.length}개 계좌)</td>
-                  <td class="py-3 px-3 text-right text-blue-600 text-sm">${formatWon(total)}</td>
-                  <td colspan="2"></td>
+                  <td colspan="2" class="py-3 px-3 text-right text-blue-600 text-sm">${formatWon(total)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -697,11 +848,7 @@
 
     function addAccountRow() {
       state.months[state.currentMonth].accounts.push({
-        id: Date.now(),
-        category: '입출금 통장',
-        name: '새 계좌',
-        balance: 0,
-        memo: ''
+        id: Date.now(), category: '입출금통장', name: '새 계좌', balance: 0, memo: ''
       });
       saveState();
       render();
@@ -716,6 +863,7 @@
     }
 
     function deleteAccount(id) {
+      openMemoIds.delete(id);
       state.months[state.currentMonth].accounts =
         state.months[state.currentMonth].accounts.filter(a => a.id !== id);
       saveState();
@@ -737,7 +885,6 @@
       link.click();
     }
 
-    // 4. 자산변화 화면
     function renderChart() {
       const sorted = getSortedMonths();
       const firstTotal = getMonthTotal(sorted[0]);
@@ -841,9 +988,7 @@
             plugins: { legend: { display: false } },
             scales: {
               y: {
-                ticks: {
-                  callback: v => (v / 10000).toLocaleString() + '만'
-                }
+                ticks: { callback: v => (v / 10000).toLocaleString() + '만' }
               }
             }
           }
@@ -853,33 +998,32 @@
       const doughnutCtx = document.getElementById('categoryDoughnutChart');
       if (doughnutCtx) {
         if (categoryChartInstance) categoryChartInstance.destroy();
-        const cats = ['입출금 통장', '증권', '파킹통장', '적금', '예금', 'CMA', 'ISA', 'IRP'];
         const curAccounts = state.months[state.currentMonth].accounts;
-        const catTotals = cats.map(c =>
-          curAccounts.filter(a => a.category === c).reduce((s, a) => s + (Number(a.balance) || 0), 0)
-        );
+        const activeCats = ACCOUNT_CATEGORIES.map(c => ({
+          label: c.key,
+          color: c.chartColor,
+          sum: curAccounts.filter(a => a.category === c.key).reduce((s, a) => s + (Number(a.balance) || 0), 0)
+        })).filter(item => item.sum > 0);
+
         categoryChartInstance = new Chart(doughnutCtx, {
           type: 'doughnut',
           data: {
-            labels: cats,
+            labels: activeCats.map(i => i.label),
             datasets: [{
-              data: catTotals,
-              backgroundColor: ['#93C5FD', '#FDBA74', '#FDE047', '#86EFAC'],
+              data: activeCats.map(i => i.sum),
+              backgroundColor: activeCats.map(i => i.color),
               borderWidth: 0
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: { position: 'right' }
-            }
+            plugins: { legend: { position: 'right' } }
           }
         });
       }
     }
 
-    // 5. 만기 적금 기록 아카이브 (원금/이자/총 수령 세로 배열)
     function renderMatured() {
       const totalPrincipal = state.maturedList.reduce((s, m) => s + (Number(m.principal) || 0), 0);
       const totalInterest = state.maturedList.reduce((s, m) => s + (Number(m.interest) || 0), 0);
@@ -924,7 +1068,6 @@
                   <button onclick="deleteMatured(${item.id})" class="text-xs text-gray-300 hover:text-red-500">삭제</button>
                 </div>
 
-                <!-- 원금 / 이자 / 총 수령 세로 배열 -->
                 <div class="space-y-1.5 text-xs bg-gray-50/80 rounded-xl px-3.5 py-2.5 mb-2.5">
                   <div class="flex justify-between items-center">
                     <span class="text-gray-500">원금</span>
@@ -956,14 +1099,7 @@
       const interest = Number((prompt('받은 이자를 입력하세요 (숫자만):', '250000') || '0').replace(/,/g, '')) || 0;
       const note = prompt('소감이나 자금 활용 메모를 남겨보세요:', '만기 달성 완료!') || '';
 
-      state.maturedList.unshift({
-        id: Date.now(),
-        title,
-        maturedDate,
-        principal,
-        interest,
-        note
-      });
+      state.maturedList.unshift({ id: Date.now(), title, maturedDate, principal, interest, note });
       saveState();
       render();
     }
@@ -996,6 +1132,9 @@
     }
 
     render();
+    if (getSheetUrl()) {
+      pullFromSheet(true);
+    }
   </script>
 </body>
 </html>
