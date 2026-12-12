@@ -567,7 +567,7 @@
       if (!Array.isArray(mData.incomes)) mData.incomes = [];
       mData.incomes.push({
         id: Date.now(),
-        name: '추가 수입 (상여/부수입)',
+        name: input(''),
         amount: 100000
       });
       saveState();
