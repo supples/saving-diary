@@ -8,6 +8,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
   <style>
+    html, body {
+      overflow-x: hidden;
+    }
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
       background-color: #F4F5F7;
@@ -16,6 +19,7 @@
     }
     .app-container {
       max-width: 680px;
+      width: 100%;
       margin: 0 auto;
       background-color: #FFFFFF;
       min-height: 100vh;
@@ -54,23 +58,23 @@
 <body>
   <div class="app-container">
     <!-- 상단 헤더 -->
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm px-6 pt-5 pb-3 border-b border-gray-100">
-      <div class="flex items-center justify-between">
-        <h1 class="text-xl font-bold tracking-tight text-gray-900 cursor-pointer" onclick="switchTab('home')">차곡차곡</h1>
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm px-4 sm:px-6 pt-4 pb-3 border-b border-gray-100">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-900 cursor-pointer shrink-0" onclick="switchTab('home')">차곡차곡</h1>
 
         <!-- 연월 선택 및 새 달 추가 컨트롤 -->
-        <div class="flex items-center gap-1.5">
-          <button onclick="moveMonth(-1)" title="이전 달" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition">
+        <div class="flex items-center gap-1">
+          <button onclick="moveMonth(-1)" title="이전 달" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition shrink-0">
             ‹
           </button>
           <select id="monthSelector" onchange="selectMonth(this.value)"
-            class="bg-[#E8F3FF] text-[#1B64DA] text-xs font-semibold px-3 py-1.5 rounded-full cursor-pointer focus:outline-none appearance-none text-center">
+            class="bg-[#E8F3FF] text-[#1B64DA] text-xs font-semibold px-2.5 py-1.5 rounded-full cursor-pointer focus:outline-none appearance-none text-center">
           </select>
-          <button onclick="moveMonth(1)" title="다음 달" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition">
+          <button onclick="moveMonth(1)" title="다음 달" class="w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition shrink-0">
             ›
           </button>
           <button onclick="openAddMonthModal()" title="새 달 추가하기"
-            class="ml-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full transition flex items-center gap-1">
+            class="ml-0.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full transition flex items-center gap-0.5 shrink-0">
             <span>+ 달 추가</span>
           </button>
         </div>
@@ -78,27 +82,27 @@
     </header>
 
     <!-- 메인 콘텐츠 영역 -->
-    <main id="mainContent" class="px-6 pt-5"></main>
+    <main id="mainContent" class="px-4 sm:px-6 pt-5"></main>
 
     <!-- 하단 네비게이션 탭 -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[680px] bg-white border-t border-gray-100 px-2 py-2 flex justify-around items-center z-30">
-      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-blue-600 font-semibold">
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[680px] bg-white border-t border-gray-100 px-1 sm:px-2 py-2 flex justify-around items-center z-30">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center py-1 px-2 sm:px-3 rounded-xl text-blue-600 font-semibold">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="text-[11px]">홈</span>
       </button>
-      <button onclick="switchTab('salary')" data-tab="salary" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-700">
+      <button onclick="switchTab('salary')" data-tab="salary" class="nav-btn flex flex-col items-center py-1 px-2 sm:px-3 rounded-xl text-gray-400 hover:text-gray-700">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         <span class="text-[11px]">월급분배</span>
       </button>
-      <button onclick="switchTab('accounts')" data-tab="accounts" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-700">
+      <button onclick="switchTab('accounts')" data-tab="accounts" class="nav-btn flex flex-col items-center py-1 px-2 sm:px-3 rounded-xl text-gray-400 hover:text-gray-700">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
         <span class="text-[11px]">계좌잔액</span>
       </button>
-      <button onclick="switchTab('chart')" data-tab="chart" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-700">
+      <button onclick="switchTab('chart')" data-tab="chart" class="nav-btn flex flex-col items-center py-1 px-2 sm:px-3 rounded-xl text-gray-400 hover:text-gray-700">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
         <span class="text-[11px]">자산변화</span>
       </button>
-      <button onclick="switchTab('matured')" data-tab="matured" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-700">
+      <button onclick="switchTab('matured')" data-tab="matured" class="nav-btn flex flex-col items-center py-1 px-2 sm:px-3 rounded-xl text-gray-400 hover:text-gray-700">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
         <span class="text-[11px]">만기적금</span>
       </button>
@@ -130,17 +134,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'chagok_diary_timeline_v2';
+    const STORAGE_KEY = 'chagok_diary_timeline_dec_v3';
 
     const defaultState = {
       currentMonth: '2026-12',
       months: {
         '2026-12': {
           incomes: [
-            { id: 31, name: '월급', amount: 3100000 },
-            { id: 32, name: '인센티브', amount: 150000 }
+            { id: 31, name: '월급', amount: 3250000 }
           ],
-          customDiff: null,
+          customDiff: 1283791,
           allocations: [
             { id: 1, name: '고정지출 (월세/관리비)', amount: 850000, done: true },
             { id: 2, name: '청년도약 적금', amount: 700000, done: true },
@@ -153,21 +156,22 @@
             { id: 102, category: '입출금 통장', name: '우리 · 고정지출', balance: 90478, memo: '자동이체 대기' },
             { id: 103, category: '입출금 통장', name: '농협 · 생활비', balance: 46857, memo: '' },
             { id: 104, category: '입출금 통장', name: '토스 · 비상금', balance: 0, memo: '' },
-            { id: 105, category: '증권 계좌', name: '토스주식 · 미장', balance: 4978666, memo: 'S&P500 위주' },
+            { id: 105, category: '증권 계좌', name: '토스주식 · 미장', balance: 4978666, memo: '' },
             { id: 106, category: '증권 계좌', name: '삼성증권 · 국장', balance: 245943, memo: '' },
             { id: 107, category: '파킹통장', name: 'CMA', balance: 5076289, memo: '연 3.1%' },
-            { id: 108, category: '파킹통장', name: '사이다', balance: 2000000, memo: '파킹' },
+            { id: 108, category: '파킹통장', name: '사이다', balance: 2000000, memo: '' },
             { id: 109, category: '적금', name: '청년도약', balance: 14700000, memo: '월 70만 납입중' }
           ]
         }
       },
       maturedList: [
-        { id: 2, title: '카카오뱅크 26주 적금', maturedDate: '2024-04', principal: 1350000, interest: 38500, note: '첫 적금!' },
+        { id: 1, title: '카카오뱅크 26주 적금', maturedDate: '2025-04', principal: 1000000, interest: 38500, note: '첫 적금' },
       ]
     };
 
     let state = loadState();
     let activeTab = 'home';
+    let focusIncomeId = null;
     let assetChartInstance = null;
     let categoryChartInstance = null;
 
@@ -177,7 +181,6 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.months && Object.keys(parsed.months).length > 0) {
-            // 기존 단일 income 필드 데이터를 incomes 배열로 자동 마이그레이션
             Object.keys(parsed.months).forEach(ym => {
               const m = parsed.months[ym];
               if (!Array.isArray(m.incomes)) {
@@ -419,7 +422,7 @@
             <div class="text-[28px] font-extrabold tracking-tight text-gray-900 leading-tight">
               ${formatWon(totalAsset)}
             </div>
-            <div class="mt-1 flex items-center gap-2">
+            <div class="mt-1 flex flex-wrap items-center gap-1.5">
               <span onclick="editCustomDiff()" title="클릭하면 이번 달 증감액을 직접 수정할 수 있어요"
                 class="text-xs font-semibold ${diffColor} cursor-pointer hover:underline">
                 이번 달 ${diffSign}${formatWon(diff)}
@@ -474,7 +477,7 @@
       render();
     }
 
-    // 2. 월급 분배 화면 (수입 다중 추가 지원)
+    // 2. 월급 분배 화면 (모바일 여백 및 줄바꿈 최적화)
     function renderSalary() {
       const ym = state.currentMonth;
       const mData = state.months[ym];
@@ -486,51 +489,52 @@
       return `
         <div>
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold text-gray-900">${formatMonthLabel(ym)} 월급 분배</h2>
-            <span class="text-xs text-gray-400">자동 저장됨</span>
+            <h2 class="text-base sm:text-lg font-bold text-gray-900">${formatMonthLabel(ym)} 월급 분배</h2>
+            <span class="text-xs text-gray-400 shrink-0">자동 저장됨</span>
           </div>
 
-          <!-- 3단 요약 카드 (총 수입 / 총 분배 / 남은 돈) -->
-          <div class="grid grid-cols-3 gap-2.5 mb-5">
-            <div class="bg-blue-50/90 rounded-2xl p-3.5">
-              <div class="text-[11px] font-semibold text-blue-700 mb-0.5">이번 달 총 수입</div>
-              <div class="text-sm font-extrabold text-blue-900 tracking-tight">${formatWon(totalIncome)}</div>
+          <!-- 3단 요약 카드 (줄바꿈 방지 및 반응형 크기) -->
+          <div class="grid grid-cols-3 gap-2 mb-5">
+            <div class="bg-blue-50/90 rounded-2xl p-2.5 sm:p-3.5 min-w-0">
+              <div class="text-[11px] font-semibold text-blue-700 mb-0.5 truncate">이번 달 총 수입</div>
+              <div class="text-[12px] sm:text-sm font-extrabold text-blue-900 tracking-tight whitespace-nowrap">${formatWon(totalIncome)}</div>
             </div>
-            <div class="bg-gray-50 rounded-2xl p-3.5">
-              <div class="text-[11px] text-gray-500 mb-0.5">총 분배 금액</div>
-              <div class="text-sm font-bold text-gray-800 tracking-tight">${formatWon(totalAllocated)}</div>
+            <div class="bg-gray-50 rounded-2xl p-2.5 sm:p-3.5 min-w-0">
+              <div class="text-[11px] text-gray-500 mb-0.5 truncate">총 분배 금액</div>
+              <div class="text-[12px] sm:text-sm font-bold text-gray-800 tracking-tight whitespace-nowrap">${formatWon(totalAllocated)}</div>
             </div>
-            <div class="bg-emerald-50 rounded-2xl p-3.5">
-              <div class="text-[11px] font-semibold text-emerald-700 mb-0.5">월급 남은 돈</div>
-              <div class="text-sm font-extrabold ${remaining < 0 ? 'text-red-600' : 'text-emerald-700'} tracking-tight">${formatWon(remaining)}</div>
+            <div class="bg-emerald-50 rounded-2xl p-2.5 sm:p-3.5 min-w-0">
+              <div class="text-[11px] font-semibold text-emerald-700 mb-0.5 truncate">월급 남은 돈</div>
+              <div class="text-[12px] sm:text-sm font-extrabold ${remaining < 0 ? 'text-red-600' : 'text-emerald-700'} tracking-tight whitespace-nowrap">${formatWon(remaining)}</div>
             </div>
           </div>
 
-          <!-- 수입 내역 섹션 (계속 추가 가능) -->
+          <!-- 수입 내역 섹션 -->
           <div class="mb-6">
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-gray-800">수입 내역 (${incomes.length}건)</h3>
-              <button onclick="addIncomeItem()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+              <button onclick="addIncomeItem()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-lg transition shrink-0">
                 + 수입 추가
               </button>
             </div>
 
             <div class="space-y-2">
               ${incomes.map(inc => `
-                <div class="flex items-center gap-2 border border-blue-100 bg-blue-50/30 rounded-xl px-3 py-2.5">
-                  <span class="text-blue-500 text-xs font-bold">+</span>
-                  <input type="text" value="${inc.name}" placeholder="수입 항목 (예: 월급, 상여, 부수입)"
-                    onchange="updateIncomeItem(${inc.id}, 'name', this.value)"
-                    class="flex-1 bg-transparent text-sm font-medium text-gray-800 focus:outline-none" />
+                <div class="flex items-center gap-1.5 border border-blue-100 bg-blue-50/30 rounded-xl px-2.5 py-2 min-w-0">
+                  <span class="text-blue-500 text-xs font-bold shrink-0">+</span>
+                  <input type="text" id="income-name-${inc.id}" value="${inc.name}" placeholder="항목명 직접 입력"
+                    oninput="updateIncomeItem(${inc.id}, 'name', this.value, false)"
+                    onchange="updateIncomeItem(${inc.id}, 'name', this.value, true)"
+                    class="flex-1 min-w-0 bg-white/80 focus:bg-white border border-blue-100 focus:border-blue-400 rounded-lg px-2 py-1 text-xs sm:text-sm font-medium text-gray-800 focus:outline-none" />
                   <input type="number" value="${inc.amount}"
-                    onchange="updateIncomeItem(${inc.id}, 'amount', this.value)"
-                    class="w-28 text-right text-sm font-bold text-blue-700 bg-white border border-blue-100 rounded-lg px-2 py-1 focus:outline-none focus:border-blue-400" />
-                  <button onclick="deleteIncomeItem(${inc.id})" class="text-gray-300 hover:text-red-500 px-1 text-sm">✕</button>
+                    onchange="updateIncomeItem(${inc.id}, 'amount', this.value, true)"
+                    class="w-24 sm:w-28 shrink-0 text-right text-xs sm:text-sm font-bold text-blue-700 bg-white border border-blue-100 rounded-lg px-2 py-1 focus:outline-none focus:border-blue-400" />
+                  <button onclick="deleteIncomeItem(${inc.id})" class="text-gray-300 hover:text-red-500 px-0.5 text-sm shrink-0">✕</button>
                 </div>
               `).join('')}
               ${incomes.length === 0 ? `
                 <div onclick="addIncomeItem()" class="border border-dashed border-gray-200 rounded-xl py-4 text-center text-xs text-gray-400 cursor-pointer hover:bg-gray-50">
-                  + 버튼을 눌러 이번 달 수입(월급, 부수입 등)을 추가해 보세요
+                  + 수입 추가 버튼을 눌러 항목 이름과 금액을 직접 입력해 보세요
                 </div>
               ` : ''}
             </div>
@@ -540,20 +544,20 @@
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-gray-800">분배 목록 (${mData.allocations.length}건)</h3>
-              <button onclick="addAllocation()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+              <button onclick="addAllocation()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition shrink-0">
                 + 분배 추가
               </button>
             </div>
 
             <div class="space-y-2">
               ${mData.allocations.map(item => `
-                <div class="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white">
-                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAllocation(${item.id})" class="w-4 h-4 accent-blue-600 cursor-pointer" />
+                <div class="flex items-center gap-1.5 border border-gray-200 rounded-xl px-2.5 py-2 bg-white min-w-0">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAllocation(${item.id})" class="w-4 h-4 accent-blue-600 cursor-pointer shrink-0" />
                   <input type="text" value="${item.name}" onchange="updateAllocation(${item.id}, 'name', this.value)"
-                    class="flex-1 text-sm font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-800'} focus:outline-none" />
+                    class="flex-1 min-w-0 text-xs sm:text-sm font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-800'} focus:outline-none" />
                   <input type="number" value="${item.amount}" onchange="updateAllocation(${item.id}, 'amount', this.value)"
-                    class="w-28 text-right text-sm font-bold text-gray-900 bg-gray-50 rounded-lg px-2 py-1 focus:outline-none focus:bg-blue-50" />
-                  <button onclick="deleteAllocation(${item.id})" class="text-gray-300 hover:text-red-500 px-1 text-sm">✕</button>
+                    class="w-24 sm:w-28 shrink-0 text-right text-xs sm:text-sm font-bold text-gray-900 bg-gray-50 rounded-lg px-2 py-1 focus:outline-none focus:bg-blue-50" />
+                  <button onclick="deleteAllocation(${item.id})" class="text-gray-300 hover:text-red-500 px-0.5 text-sm shrink-0">✕</button>
                 </div>
               `).join('')}
             </div>
@@ -565,21 +569,23 @@
     function addIncomeItem() {
       const mData = state.months[state.currentMonth];
       if (!Array.isArray(mData.incomes)) mData.incomes = [];
+      const newId = Date.now();
       mData.incomes.push({
-        id: Date.now(),
-        name: input(''),
-        amount: 100000
+        id: newId,
+        name: '',
+        amount: 0
       });
+      focusIncomeId = newId;
       saveState();
       render();
     }
 
-    function updateIncomeItem(id, field, val) {
+    function updateIncomeItem(id, field, val, shouldRender = true) {
       const item = (state.months[state.currentMonth].incomes || []).find(i => i.id === id);
       if (!item) return;
       item[field] = field === 'amount' ? (Number(val) || 0) : val;
       saveState();
-      render();
+      if (shouldRender) render();
     }
 
     function deleteIncomeItem(id) {
@@ -627,7 +633,7 @@
       const ym = state.currentMonth;
       const mData = state.months[ym];
       const total = getMonthTotal(ym);
-      const cats = ['입출금 통장', '증권 계좌', '파킹통장', '적금'];
+      const cats = ['입출금 통장', '증권', '파킹통장', '적금', '예금', 'CMA', 'ISA', 'IRP'];
 
       return `
         <div>
@@ -847,7 +853,7 @@
       const doughnutCtx = document.getElementById('categoryDoughnutChart');
       if (doughnutCtx) {
         if (categoryChartInstance) categoryChartInstance.destroy();
-        const cats = ['입출금 통장', '증권 계좌', '파킹통장', '적금'];
+        const cats = ['입출금 통장', '증권', '파킹통장', '적금', '예금', 'CMA', 'ISA', 'IRP'];
         const curAccounts = state.months[state.currentMonth].accounts;
         const catTotals = cats.map(c =>
           curAccounts.filter(a => a.category === c).reduce((s, a) => s + (Number(a.balance) || 0), 0)
@@ -873,42 +879,42 @@
       }
     }
 
-    // 5. 만기 적금 기록 아카이브
+    // 5. 만기 적금 기록 아카이브 (원금/이자/총 수령 세로 배열)
     function renderMatured() {
       const totalPrincipal = state.maturedList.reduce((s, m) => s + (Number(m.principal) || 0), 0);
       const totalInterest = state.maturedList.reduce((s, m) => s + (Number(m.interest) || 0), 0);
 
       return `
         <div>
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between mb-4 gap-2">
             <div>
               <h2 class="text-lg font-bold text-gray-900">만기 적금 기록장</h2>
               <p class="text-xs text-gray-500">성공적으로 만기 해지한 적금들을 차곡차곡 모아보세요.</p>
             </div>
-            <button onclick="addMaturedItem()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
+            <button onclick="addMaturedItem()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shrink-0">
               + 만기 기록
             </button>
           </div>
 
-          <div class="bg-emerald-50 rounded-2xl p-4 mb-5 grid grid-cols-3 gap-2 text-center">
-            <div>
+          <div class="bg-emerald-50 rounded-2xl p-3.5 mb-5 grid grid-cols-3 gap-2 text-center">
+            <div class="min-w-0">
               <div class="text-[11px] text-emerald-700">누적 만기</div>
-              <div class="text-base font-extrabold text-emerald-900 mt-0.5">${state.maturedList.length}건</div>
+              <div class="text-sm sm:text-base font-extrabold text-emerald-900 mt-0.5 whitespace-nowrap">${state.maturedList.length}건</div>
             </div>
-            <div>
+            <div class="min-w-0">
               <div class="text-[11px] text-emerald-700">누적 원금</div>
-              <div class="text-sm font-extrabold text-emerald-900 mt-0.5">${formatWon(totalPrincipal)}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-900 mt-0.5 whitespace-nowrap">${formatWon(totalPrincipal)}</div>
             </div>
-            <div>
+            <div class="min-w-0">
               <div class="text-[11px] text-emerald-700">누적 세후이자</div>
-              <div class="text-sm font-extrabold text-emerald-700 mt-0.5">+${formatWon(totalInterest)}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5 whitespace-nowrap">+${formatWon(totalInterest)}</div>
             </div>
           </div>
 
           <div class="space-y-3">
             ${state.maturedList.map(item => `
               <div class="border border-gray-200 rounded-2xl p-4 bg-white">
-                <div class="flex justify-between items-start mb-2">
+                <div class="flex justify-between items-start mb-3">
                   <div>
                     <span class="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-full mb-1">
                       ${item.maturedDate} 만기달성
@@ -917,11 +923,23 @@
                   </div>
                   <button onclick="deleteMatured(${item.id})" class="text-xs text-gray-300 hover:text-red-500">삭제</button>
                 </div>
-                <div class="flex gap-4 text-xs text-gray-600 mb-2">
-                  <span>원금: <strong>${formatWon(item.principal)}</strong></span>
-                  <span>이자: <strong class="text-emerald-600">+${formatWon(item.interest)}</strong></span>
-                  <span>총 수령: <strong class="text-blue-600">${formatWon((Number(item.principal)||0) + (Number(item.interest)||0))}</strong></span>
+
+                <!-- 원금 / 이자 / 총 수령 세로 배열 -->
+                <div class="space-y-1.5 text-xs bg-gray-50/80 rounded-xl px-3.5 py-2.5 mb-2.5">
+                  <div class="flex justify-between items-center">
+                    <span class="text-gray-500">원금</span>
+                    <strong class="text-gray-800 text-sm">${formatWon(item.principal)}</strong>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-gray-500">이자</span>
+                    <strong class="text-emerald-600 text-sm">+${formatWon(item.interest)}</strong>
+                  </div>
+                  <div class="flex justify-between items-center pt-1.5 border-t border-gray-200/70">
+                    <span class="text-gray-700 font-semibold">총 수령</span>
+                    <strong class="text-blue-600 text-sm">${formatWon((Number(item.principal)||0) + (Number(item.interest)||0))}</strong>
+                  </div>
                 </div>
+
                 ${item.note ? `<p class="text-xs text-gray-500 bg-gray-50 rounded-xl px-3 py-2">${item.note}</p>` : ''}
               </div>
             `).join('')}
@@ -961,7 +979,14 @@
       renderMonthSelector();
       const main = document.getElementById('mainContent');
       if (activeTab === 'home') main.innerHTML = renderHome();
-      else if (activeTab === 'salary') main.innerHTML = renderSalary();
+      else if (activeTab === 'salary') {
+        main.innerHTML = renderSalary();
+        if (focusIncomeId !== null) {
+          const target = document.getElementById(`income-name-${focusIncomeId}`);
+          if (target) target.focus();
+          focusIncomeId = null;
+        }
+      }
       else if (activeTab === 'accounts') main.innerHTML = renderAccounts();
       else if (activeTab === 'chart') {
         main.innerHTML = renderChart();
@@ -973,4 +998,4 @@
     render();
   </script>
 </body>
-</html>          
+</html>
