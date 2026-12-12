@@ -22,7 +22,7 @@
       box-shadow: 0 0 24px rgba(0, 0, 0, 0.03);
       padding-bottom: 88px;
     }
-    /* 파스텔 카드 스타일 (원본 디자인 재현) */
+    /* 파스텔 카드 스타일 */
     .card-checking { background-color: #EBF3FE; color: #1B4B91; }
     .card-stock    { background-color: #FDF0E8; color: #8A4319; }
     .card-parking  { background-color: #FEF7DC; color: #7C5C08; }
@@ -47,7 +47,6 @@
       border-color: #3182F6;
       box-shadow: 0 0 0 2px rgba(49, 130, 246, 0.15);
     }
-    /* 스크롤바 숨김 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -118,8 +117,8 @@
       <label class="flex items-start gap-2 bg-blue-50/70 p-3 rounded-xl cursor-pointer mb-5">
         <input type="checkbox" id="copyPrevCheck" checked class="mt-0.5 accent-blue-600" />
         <span class="text-xs text-gray-700 leading-relaxed">
-          <strong class="text-blue-700">이전 달 계좌·분배 항목 그대로 가져오기</strong><br/>
-          계좌 목록과 월급 분배 틀을 복사해 와서 바뀐 금액만 수정할 수 있어요.
+          <strong class="text-blue-700">이전 달 계좌·수입·분배 항목 가져오기</strong><br/>
+          수입, 계좌, 월급 분배 틀을 그대로 복사해 와서 바뀐 금액만 수정할 수 있어요.
         </span>
       </label>
 
@@ -133,12 +132,13 @@
   <script>
     const STORAGE_KEY = 'chagok_diary_timeline_v2';
 
-    // 초기 샘플 데이터 (2026-10 ~ 2026-12 흐름 예시)
     const defaultState = {
       currentMonth: '2026-12',
       months: {
         '2026-10': {
-          income: 3200000,
+          incomes: [
+            { id: 11, name: '본업 월급', amount: 3200000 }
+          ],
           customDiff: null,
           allocations: [
             { id: 1, name: '고정지출 (월세/공과금)', amount: 850000, done: true },
@@ -156,7 +156,9 @@
           ]
         },
         '2026-11': {
-          income: 3200000,
+          incomes: [
+            { id: 21, name: '본업 월급', amount: 3200000 }
+          ],
           customDiff: null,
           allocations: [
             { id: 1, name: '고정지출 (월세/공과금)', amount: 850000, done: true },
@@ -176,7 +178,10 @@
           ]
         },
         '2026-12': {
-          income: 3250000,
+          incomes: [
+            { id: 31, name: '본업 월급', amount: 3100000 },
+            { id: 32, name: '연말 상여 / 부수입', amount: 150000 }
+          ],
           customDiff: null,
           allocations: [
             { id: 1, name: '고정지출 (월세/관리비)', amount: 850000, done: true },
@@ -216,6 +221,13 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.months && Object.keys(parsed.months).length > 0) {
+            // 기존 단일 income 필드 데이터를 incomes 배열로 자동 마이그레이션
+            Object.keys(parsed.months).forEach(ym => {
+              const m = parsed.months[ym];
+              if (!Array.isArray(m.incomes)) {
+                m.incomes = [{ id: Date.now() + Math.random(), name: '월급', amount: Number(m.income) || 0 }];
+              }
+            });
             return parsed;
           }
         }
@@ -237,7 +249,7 @@
     }
 
     function getSortedMonths() {
-      return Object.keys(state.months).sort(); // 'YYYY-MM' 오름차순 정렬
+      return Object.keys(state.months).sort();
     }
 
     function getMonthTotal(ym) {
@@ -246,14 +258,21 @@
       return mData.accounts.reduce((sum, acc) => sum + (Number(acc.balance) || 0), 0);
     }
 
+    function getMonthTotalIncome(ym) {
+      const mData = state.months[ym];
+      if (!mData) return 0;
+      if (!Array.isArray(mData.incomes)) return Number(mData.income) || 0;
+      return mData.incomes.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    }
+
     function getMonthRemainingSalary(ym) {
       const mData = state.months[ym];
       if (!mData) return 0;
+      const totalIncome = getMonthTotalIncome(ym);
       const allocated = mData.allocations.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-      return (Number(mData.income) || 0) - allocated;
+      return totalIncome - allocated;
     }
 
-    // 직전 등록된 달 대비 증감 계산
     function getMonthDiff(ym) {
       const mData = state.months[ym];
       if (mData && mData.customDiff !== null && mData.customDiff !== undefined && mData.customDiff !== '') {
@@ -266,7 +285,6 @@
       return getMonthTotal(ym) - getMonthTotal(prevYm);
     }
 
-    // 상단 연월 드롭다운 갱신
     function renderMonthSelector() {
       const selector = document.getElementById('monthSelector');
       const sorted = getSortedMonths();
@@ -295,12 +313,10 @@
         saveState();
         render();
       } else if (step > 0) {
-        // 가장 마지막 달에서 '>' 누르면 바로 새 달 추가 모달 열기
         openAddMonthModal();
       }
     }
 
-    // 다음 달 문자열 계산 ('2026-12' -> '2027-01')
     function getNextYearMonth(ym) {
       let [y, m] = ym.split('-').map(Number);
       m += 1;
@@ -339,7 +355,10 @@
 
       if (copyPrev && sourceData) {
         state.months[newYm] = {
-          income: sourceData.income,
+          incomes: (sourceData.incomes || []).map((inc, i) => ({
+            ...inc,
+            id: Date.now() + 50 + i
+          })),
           customDiff: null,
           allocations: sourceData.allocations.map((a, i) => ({
             ...a,
@@ -353,7 +372,9 @@
         };
       } else {
         state.months[newYm] = {
-          income: 0,
+          incomes: [
+            { id: Date.now(), name: '월급', amount: 0 }
+          ],
           customDiff: null,
           allocations: [],
           accounts: [
@@ -497,12 +518,14 @@
       render();
     }
 
-    // 2. 월급 분배 화면
+    // 2. 월급 분배 화면 (수입 다중 추가 지원)
     function renderSalary() {
       const ym = state.currentMonth;
       const mData = state.months[ym];
+      const incomes = mData.incomes || [];
+      const totalIncome = getMonthTotalIncome(ym);
       const totalAllocated = mData.allocations.reduce((s, i) => s + (Number(i.amount) || 0), 0);
-      const remaining = (Number(mData.income) || 0) - totalAllocated;
+      const remaining = totalIncome - totalAllocated;
 
       return `
         <div>
@@ -511,53 +534,101 @@
             <span class="text-xs text-gray-400">자동 저장됨</span>
           </div>
 
-          <!-- 수입 입력 카드 -->
-          <div class="bg-blue-50/80 rounded-2xl p-4 mb-4">
-            <label class="block text-xs font-semibold text-blue-700 mb-1">이번 달 총 수입 (월급 + 부수입)</label>
-            <div class="flex items-center gap-2">
-              <input type="number" value="${mData.income}"
-                onchange="updateIncome(this.value)"
-                class="w-full bg-white border border-blue-200 rounded-xl px-3.5 py-2.5 text-lg font-bold text-gray-900 focus:outline-none focus:border-blue-500" />
-              <span class="text-sm font-bold text-gray-600">원</span>
+          <!-- 3단 요약 카드 (총 수입 / 총 분배 / 남은 돈) -->
+          <div class="grid grid-cols-3 gap-2.5 mb-5">
+            <div class="bg-blue-50/90 rounded-2xl p-3.5">
+              <div class="text-[11px] font-semibold text-blue-700 mb-0.5">이번 달 총 수입</div>
+              <div class="text-sm font-extrabold text-blue-900 tracking-tight">${formatWon(totalIncome)}</div>
             </div>
-          </div>
-
-          <!-- 남은 돈 요약 -->
-          <div class="grid grid-cols-2 gap-3 mb-5">
             <div class="bg-gray-50 rounded-2xl p-3.5">
-              <div class="text-xs text-gray-500 mb-0.5">총 분배 금액</div>
-              <div class="text-base font-bold text-gray-800">${formatWon(totalAllocated)}</div>
+              <div class="text-[11px] text-gray-500 mb-0.5">총 분배 금액</div>
+              <div class="text-sm font-bold text-gray-800 tracking-tight">${formatWon(totalAllocated)}</div>
             </div>
             <div class="bg-emerald-50 rounded-2xl p-3.5">
-              <div class="text-xs text-emerald-700 mb-0.5">월급 남은 돈</div>
-              <div class="text-base font-bold ${remaining < 0 ? 'text-red-600' : 'text-emerald-700'}">${formatWon(remaining)}</div>
+              <div class="text-[11px] font-semibold text-emerald-700 mb-0.5">월급 남은 돈</div>
+              <div class="text-sm font-extrabold ${remaining < 0 ? 'text-red-600' : 'text-emerald-700'} tracking-tight">${formatWon(remaining)}</div>
             </div>
           </div>
 
-          <!-- 분배 목록 -->
-          <div class="flex items-center justify-between mb-2.5">
-            <h3 class="text-sm font-bold text-gray-800">분배 목록</h3>
-            <button onclick="addAllocation()" class="text-xs font-semibold text-blue-600 hover:underline">+ 항목 추가</button>
+          <!-- 수입 내역 섹션 (계속 추가 가능) -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-bold text-gray-800">수입 내역 (${incomes.length}건)</h3>
+              <button onclick="addIncomeItem()" class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+                + 수입 추가
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              ${incomes.map(inc => `
+                <div class="flex items-center gap-2 border border-blue-100 bg-blue-50/30 rounded-xl px-3 py-2.5">
+                  <span class="text-blue-500 text-xs font-bold">+</span>
+                  <input type="text" value="${inc.name}" placeholder="수입 항목 (예: 월급, 상여, 부수입)"
+                    onchange="updateIncomeItem(${inc.id}, 'name', this.value)"
+                    class="flex-1 bg-transparent text-sm font-medium text-gray-800 focus:outline-none" />
+                  <input type="number" value="${inc.amount}"
+                    onchange="updateIncomeItem(${inc.id}, 'amount', this.value)"
+                    class="w-28 text-right text-sm font-bold text-blue-700 bg-white border border-blue-100 rounded-lg px-2 py-1 focus:outline-none focus:border-blue-400" />
+                  <button onclick="deleteIncomeItem(${inc.id})" class="text-gray-300 hover:text-red-500 px-1 text-sm">✕</button>
+                </div>
+              `).join('')}
+              ${incomes.length === 0 ? `
+                <div onclick="addIncomeItem()" class="border border-dashed border-gray-200 rounded-xl py-4 text-center text-xs text-gray-400 cursor-pointer hover:bg-gray-50">
+                  + 버튼을 눌러 이번 달 수입(월급, 부수입 등)을 추가해 보세요
+                </div>
+              ` : ''}
+            </div>
           </div>
 
-          <div class="space-y-2">
-            ${mData.allocations.map(item => `
-              <div class="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white">
-                <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAllocation(${item.id})" class="w-4 h-4 accent-blue-600 cursor-pointer" />
-                <input type="text" value="${item.name}" onchange="updateAllocation(${item.id}, 'name', this.value)"
-                  class="flex-1 text-sm font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-800'} focus:outline-none" />
-                <input type="number" value="${item.amount}" onchange="updateAllocation(${item.id}, 'amount', this.value)"
-                  class="w-28 text-right text-sm font-bold text-gray-900 bg-gray-50 rounded-lg px-2 py-1 focus:outline-none focus:bg-blue-50" />
-                <button onclick="deleteAllocation(${item.id})" class="text-gray-300 hover:text-red-500 px-1 text-sm">✕</button>
-              </div>
-            `).join('')}
+          <!-- 분배 목록 섹션 -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-bold text-gray-800">분배 목록 (${mData.allocations.length}건)</h3>
+              <button onclick="addAllocation()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+                + 분배 추가
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              ${mData.allocations.map(item => `
+                <div class="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAllocation(${item.id})" class="w-4 h-4 accent-blue-600 cursor-pointer" />
+                  <input type="text" value="${item.name}" onchange="updateAllocation(${item.id}, 'name', this.value)"
+                    class="flex-1 text-sm font-medium ${item.done ? 'line-through text-gray-400' : 'text-gray-800'} focus:outline-none" />
+                  <input type="number" value="${item.amount}" onchange="updateAllocation(${item.id}, 'amount', this.value)"
+                    class="w-28 text-right text-sm font-bold text-gray-900 bg-gray-50 rounded-lg px-2 py-1 focus:outline-none focus:bg-blue-50" />
+                  <button onclick="deleteAllocation(${item.id})" class="text-gray-300 hover:text-red-500 px-1 text-sm">✕</button>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
       `;
     }
 
-    function updateIncome(val) {
-      state.months[state.currentMonth].income = Number(val) || 0;
+    function addIncomeItem() {
+      const mData = state.months[state.currentMonth];
+      if (!Array.isArray(mData.incomes)) mData.incomes = [];
+      mData.incomes.push({
+        id: Date.now(),
+        name: '추가 수입 (상여/부수입)',
+        amount: 100000
+      });
+      saveState();
+      render();
+    }
+
+    function updateIncomeItem(id, field, val) {
+      const item = (state.months[state.currentMonth].incomes || []).find(i => i.id === id);
+      if (!item) return;
+      item[field] = field === 'amount' ? (Number(val) || 0) : val;
+      saveState();
+      render();
+    }
+
+    function deleteIncomeItem(id) {
+      state.months[state.currentMonth].incomes =
+        (state.months[state.currentMonth].incomes || []).filter(i => i.id !== id);
       saveState();
       render();
     }
@@ -704,7 +775,7 @@
       link.click();
     }
 
-    // 4. 자산변화 화면 (시간 흐름에 따라 달이 자동 누적되는 차트)
+    // 4. 자산변화 화면
     function renderChart() {
       const sorted = getSortedMonths();
       const firstTotal = getMonthTotal(sorted[0]);
@@ -731,7 +802,6 @@
             </div>
           </div>
 
-          <!-- 월별 총자산 추이 차트 -->
           <div class="border border-gray-200 rounded-2xl p-4 mb-5">
             <h3 class="text-sm font-bold text-gray-800 mb-3">연월별 총자산 추이</h3>
             <div class="h-56">
@@ -739,7 +809,6 @@
             </div>
           </div>
 
-          <!-- 현재 선택 달 자산 비중 차트 -->
           <div class="border border-gray-200 rounded-2xl p-4 mb-5">
             <h3 class="text-sm font-bold text-gray-800 mb-3">${formatMonthLabel(state.currentMonth)} 포트폴리오 비중</h3>
             <div class="h-52">
@@ -747,7 +816,6 @@
             </div>
           </div>
 
-          <!-- 월별 히스토리 표 -->
           <div class="border border-gray-200 rounded-2xl overflow-hidden">
             <table class="w-full text-xs text-left">
               <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
@@ -946,8 +1014,7 @@
       else if (activeTab === 'matured') main.innerHTML = renderMatured();
     }
 
-    // 앱 최초 실행
     render();
   </script>
 </body>
-</html>
+</html>          
